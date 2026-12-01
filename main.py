@@ -5,10 +5,12 @@ from PIL import ImageDraw
 from game.session import GameSession
 from hardware.controls import Controls
 from hardware.display import LcdDisplay
+
+from ui.fonts import draw_text
 from ui.renderer import render_game
 
 
-INGREDIENTS = ("Water", "Noodles", "Soup")
+INGREDIENTS = ("물", "면", "스프")
 
 
 def main():
@@ -57,16 +59,16 @@ def main():
 
                 # 더 처리할 주문이 없는 경우
                 if not game.order_pending:
-                    hint = "Order served!"
+                    hint = "모든 주문 처리 완료!"
                 elif serving:
-                    hint = "A: Confirm   Center: Back"
+                    hint = "A: 확인   Center: 돌아가기"
                 else:
-                    hint = f"Up/Down: {INGREDIENTS[selected]}   A: Add   B: Serve"
+                    hint = f"위/아래: {INGREDIENTS[selected]}   A: 추가   B: 서빙"
 
                 # 화면 구성
                 image = render_game(game, now)
                 # 화면 그리기
-                ImageDraw.Draw(image).text((12, 210), hint, fill="#30251f")
+                draw_text(ImageDraw.Draw(image), (12, 190), hint)
                 # 화면 보여주기
                 lcd.show(image)
                 time.sleep(0.05)

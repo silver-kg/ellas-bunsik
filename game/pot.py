@@ -49,9 +49,11 @@ class Pot:
         # BURN_SECONS 초과 시
         if elapsed >= BURN_SECONS:
             return "burnt"
+        
         # 초과는 X, 스프는 X일 경우
         if not self.has_soup:
             return "needs_soup" if elapsed < COOK_SECONDS else "incomplete"
+        
         # 초과는 X, 스프는 O, COOK_SECONS 초과 시
         if elapsed >= COOK_SECONDS:
             return "ready"
