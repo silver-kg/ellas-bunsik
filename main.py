@@ -16,6 +16,8 @@ INGREDIENTS = ("물", "면", "스프")
 def main():
     game = GameSession()
     selected = 0        # 재료 번호
+    selected_pot = 0
+
     serving = False
 
     lcd = LcdDisplay()
@@ -33,28 +35,37 @@ def main():
                         if "center" in pressed:
                             serving = False
                         elif "a" in pressed:
-                            game.serve(now)
+                            game.serve(now, selected_pot)
                             serving = False
 
                     # 서빙 비활성화 된 경우
                     else:
+                        # 냄비 선택
+                        if "left" in pressed:
+                            selected_pot = (selected_pot -1)%len(game.pots)
+                        if "right" in pressed:
+                            selected_pot = (selected_pot +1)%len(game.pots)
+
                         # 재료 조작
                         if "up" in pressed:
                             selected = (selected - 1) % len(INGREDIENTS)
                         elif "down" in pressed:
                             selected = (selected + 1) % len(INGREDIENTS)
 
+                        # 선택된 냄비
+                        pot= game.pots[selected_pot]
+
                         # selected에 따라 재료 넣기
                         if "a" in pressed:
                             if selected == 0:
-                                game.pot.add_water()
+                                pot.add_water()
                             elif selected == 1:
-                                game.pot.add_noodles(now)
+                                pot.add_noodles(now)
                             else:
-                                game.pot.add_soup(now)
+                                pot.add_soup(now)
 
                         # b 누를 경우 서빙 활성화
-                        elif "b" in pressed and game.pot.state(now) == "ready": # ready 상태인 pot만 서빙할 수 있음
+                        elif "b" in pressed and pot.state(now) == "ready": # ready 상태인 pot만 서빙할 수 있음
                             serving = True
 
                 # 더 처리할 주문이 없는 경우
@@ -63,10 +74,10 @@ def main():
                 elif serving:
                     hint = "A: 확인   Center: 돌아가기"
                 else:
-                    hint = f"위/아래: {INGREDIENTS[selected]}   A: 추가   B: 서빙"
+                    hint = f"좌/우: 냄비 {selected_pot + 1} 위/아래: {INGREDIENTS[selected]}   A: 추가   B: 서빙"
 
                 # 화면 구성
-                image = render_game(game, now)
+                image = render_game(game, now, selected_pot)
                 # 화면 그리기
                 draw_text(ImageDraw.Draw(image), (12, 190), hint)
                 # 화면 보여주기

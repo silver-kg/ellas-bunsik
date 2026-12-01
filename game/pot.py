@@ -1,5 +1,5 @@
-COOK_SECONDS = 7    # 라면 완성 판정 시각
-BURN_SECONS = 12    # 라면 타는 판정 시각
+COOK_SECONDS = 10    # 라면 완성 판정 시각
+BURN_SECONS = 15    # 라면 타는 판정 시각
 
 class Pot:
     # 초기화
