@@ -7,6 +7,8 @@ class Controls:
         mapping = {
             "up": board.D17,
             "down": board.D22,
+            "left": board.D27,
+            "right": board.D23,
             "a": board.D5,
             "b": board.D6,
             "center": board.D4,
