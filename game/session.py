@@ -1,6 +1,7 @@
 from .pot import Pot
 
 BASIC_RAMEN_PRICE = 3000
+DISCARD_COST = 500
 
 class GameSession:
     # 초기화
@@ -23,4 +24,17 @@ class GameSession:
         self.order_pending = False
         self.sales += BASIC_RAMEN_PRICE
         self.pots[pot_index] = Pot()    # 냄비 초기화
+        return True
+
+    # 냄비 비우기
+    def discard_pot(self, now, pot_index):
+        # 주문이 끝난 경우
+        if not self.order_pending:
+            return False
+        # 냄비가 비어있는 경우
+        if self.pots[pot_index].state(now) == "empty":
+            return False
+
+        self.pots[pot_index] = Pot()    # 초기화
+        self.sales -= DISCARD_COST      # 매출 차감
         return True

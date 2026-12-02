@@ -1,6 +1,6 @@
 from PIL import Image, ImageDraw
 
-from .fonts import draw_text
+from .fonts import draw_text, BODY_FONT
 
 
 POT_STATE_LABELS = {
@@ -22,6 +22,9 @@ POT_CARD_LABELS = {
     "burnt": "탔어요",
 }
 
+# font 크기 (재료, 조작키)
+INGREDIENT_FONT = BODY_FONT.font_variant(size=18)
+KEY_FONT = BODY_FONT.font_variant(size=12)
 
 def render_game(game, now, selected_pot = 0):
     image = Image.new("RGB", (240, 240), "#fff1dc")
@@ -48,3 +51,55 @@ def render_game(game, now, selected_pot = 0):
         draw_text(draw, (x+7, 121), pot_label, fill="white")
 
     return image
+
+# 하단 조작법 표기
+def draw_cooking_controls(image, ingredient):
+    draw = ImageDraw.Draw(image)
+    margin = 8
+    key_gap = 3
+    y = image.height - 20
+    ink = "#30251f"
+
+    # 폭 -> 가장 긴 재료 기준
+    ingredient_width = max(
+        draw.textlength(f"재료: {name}", font=INGREDIENT_FONT)
+        for name in ("물", "면", "스프")
+    )
+
+    controls = (("A:", "넣기"), ("B:", "서빙"), ("center:", "비우기"))
+    control_sizes = []
+
+    for key, action in controls:
+        key_width = draw.textlength(key, font=KEY_FONT)
+        action_width = draw.textlength(action, font=KEY_FONT)
+        control_sizes.append((key_width, key_width + key_gap + action_width))
+
+    # (전체 가능 - 재료 폭) / 제어 개수 = 제어 당 폭
+    available_width = image.width - 2 * margin
+    used_width = ingredient_width + sum(width for _, width in control_sizes)
+    gap = (available_width - used_width) / len(controls)
+
+    draw.rounded_rectangle(
+        (margin - 4, y - 11, margin + ingredient_width + 3, y + 11),
+        radius=5,
+        fill="#FFD89A",
+    )
+    draw.text(
+        (margin, y),
+        f"재료: {ingredient}",
+        font=INGREDIENT_FONT,
+        fill=ink,
+        anchor="lm",
+    )
+
+    x = margin + ingredient_width + gap
+    for (key, action), (key_width, control_width) in zip(controls, control_sizes):
+        draw.text((x, y), key, font=KEY_FONT, fill=ink, anchor="lm")
+        draw.text(
+            (x + key_width + key_gap, y),
+            action,
+            font=BODY_FONT,
+            fill=ink,
+            anchor="lm",
+        )
+        x += control_width + gap
