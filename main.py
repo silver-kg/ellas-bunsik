@@ -7,7 +7,7 @@ from hardware.controls import Controls
 from hardware.display import LcdDisplay
 
 from ui.fonts import draw_text
-from ui.renderer import render_game
+from ui.renderer import draw_cooking_controls, render_game
 
 
 INGREDIENTS = ("물", "면", "스프")
@@ -80,20 +80,24 @@ def main():
                         elif "center" in pressed and pot.state(now) != "empty":
                             discarding = True
 
+                image = render_game(game, now, selected_pot)
+                draw = ImageDraw.Draw(image)
+
                 # 더 처리할 주문이 없는 경우
                 if not game.order_pending:
-                    hint = "모든 주문 처리 완료!"
+                    draw_text(draw, (12, 187), "모든 주문 처리 완료!")
                 elif discarding:
-                    hint = f"냄비 {selected_pot + 1} 비우기 (-500원)\nA:확인   center: 취소"
+                    draw_text(
+                        draw,
+                        (12, 175),
+                        f"냄비 {selected_pot + 1} 비우기 (-500원)\n"
+                        "A: 확인  중앙: 취소",
+                    )
                 elif serving:
-                    hint = "A: 확인   Center: 돌아가기"
+                    draw_text(draw, (12, 187), "A: 확인  center: 돌아가기")
                 else:
-                    hint = f"up/down: {INGREDIENTS[selected]}  A: 추가  B: 서빙  center: 비우기"
+                    draw_cooking_controls(image, INGREDIENTS[selected])
 
-                # 화면 구성
-                image = render_game(game, now, selected_pot)
-                # 화면 그리기
-                draw_text(ImageDraw.Draw(image), (12, 190), hint)
                 # 화면 보여주기
                 lcd.show(image)
                 time.sleep(0.05)
