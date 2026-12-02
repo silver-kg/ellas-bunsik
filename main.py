@@ -19,6 +19,7 @@ def main():
     selected_pot = 0
 
     serving = False
+    discarding = False
 
     lcd = LcdDisplay()
     try:
@@ -30,8 +31,16 @@ def main():
 
                 # 처리할 주문이 남아 있는 경우
                 if game.order_pending:
+                    # 냄비 비우기 활성화 된 경우
+                    if discarding:
+                        if "center" in pressed:
+                            discarding = False
+                        elif "a" in pressed:
+                            game.discard_pot(now, selected_pot)
+                            discarding = False
+
                     # 서빙 활성화 된 경우
-                    if serving:
+                    elif serving:
                         if "center" in pressed:
                             serving = False
                         elif "a" in pressed:
@@ -67,14 +76,19 @@ def main():
                         # b 누를 경우 서빙 활성화
                         elif "b" in pressed and pot.state(now) == "ready": # ready 상태인 pot만 서빙할 수 있음
                             serving = True
+                        # center 누를 경우 비우기 활성화
+                        elif "center" in pressed and pot.state(now) != "empty":
+                            discarding = True
 
                 # 더 처리할 주문이 없는 경우
                 if not game.order_pending:
                     hint = "모든 주문 처리 완료!"
+                elif discarding:
+                    hint = f"냄비 {selected_pot + 1} 비우기 (-500원)\nA:확인   center: 취소"
                 elif serving:
                     hint = "A: 확인   Center: 돌아가기"
                 else:
-                    hint = f"좌/우: 냄비 {selected_pot + 1} 위/아래: {INGREDIENTS[selected]}   A: 추가   B: 서빙"
+                    hint = f"up/down: {INGREDIENTS[selected]}  A: 추가  B: 서빙  center: 비우기"
 
                 # 화면 구성
                 image = render_game(game, now, selected_pot)
