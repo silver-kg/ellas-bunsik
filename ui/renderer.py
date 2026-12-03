@@ -1,5 +1,7 @@
 from PIL import Image, ImageDraw
 
+from math import ceil
+
 from .fonts import draw_text, BODY_FONT
 
 
@@ -30,7 +32,14 @@ def render_game(game, now, selected_pot = 0):
     image = Image.new("RGB", (240, 240), "#fff1dc")
     draw = ImageDraw.Draw(image)
 
-    order = "기본 라면" if game.order_pending else "서빙 완료"
+    # 손님 상태 표시
+    if game.order_pending:
+        remaining = game.customer.remaining_time(now)
+        order = f"기본 라면 · {ceil(remaining)}초"
+    elif game.customer.status == "left":
+        order = "주문 시간 초과"
+    else:
+        order = "서빙 완료"
 
     draw_text(draw, (12, 12), f"주문: {order}")
     draw_text(draw, (12, 32), f"매출: {game.sales:,}원")
