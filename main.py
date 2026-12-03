@@ -14,7 +14,6 @@ INGREDIENTS = ("물", "면", "스프")
 
 
 def main():
-    game = GameSession()
     selected = 0        # 재료 번호
     selected_pot = 0
 
@@ -25,8 +24,12 @@ def main():
     try:
         controls = Controls()
         try:
+            game = GameSession(time.monotonic())
+
             while True:
                 now = time.monotonic()
+                game.update(now)
+                
                 pressed = controls.read_pressed()
 
                 # 처리할 주문이 남아 있는 경우
@@ -85,7 +88,13 @@ def main():
 
                 # 더 처리할 주문이 없는 경우
                 if not game.order_pending:
-                    draw_text(draw, (12, 187), "모든 주문 처리 완료!")
+                    if game.customer.status == "left":
+                        message = "손님이 떠났어요"
+                    else:
+                        message = "주문 처리 완료!"
+                    
+                    draw_text(draw, (12, 187), message)
+
                 elif discarding:
                     draw_text(
                         draw,
@@ -93,6 +102,7 @@ def main():
                         f"냄비 {selected_pot + 1} 비우기 (-500원)\n"
                         "A: 확인  중앙: 취소",
                     )
+                    
                 elif serving:
                     draw_text(draw, (12, 187), "A: 확인  center: 돌아가기")
                 else:
