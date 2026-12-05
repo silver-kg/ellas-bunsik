@@ -3,6 +3,7 @@ from random import choices
 from .customer import Customer, RAMEN_ORDERS
 
 BASIC_RAMEN_PRICE = 3000
+TOPPING_PRICE = 500
 DISCARD_COST = 500
 CUSTOMER_ARRIVAL_INTERVAL = 6.0     # 손님 등장 간격
 SHOP_DURATION = 40.0
@@ -95,7 +96,8 @@ class GameSession:
         self.customers[customer_index] = None
         self.next_arrival_at[customer_index] = now + CUSTOMER_ARRIVAL_INTERVAL
 
-        self.sales += BASIC_RAMEN_PRICE
+        payment= BASIC_RAMEN_PRICE + TOPPING_PRICE * len(customer.order_toppings)
+        self.sales += payment
         self.served_count += 1
 
         self.pots[pot_index] = Pot()    # 냄비 초기화
