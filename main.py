@@ -7,7 +7,7 @@ from hardware.controls import Controls
 from hardware.display import LcdDisplay
 
 from ui.fonts import draw_text
-from ui.renderer import draw_cooking_controls, render_game, render_result
+from ui.renderer import draw_cooking_controls, render_game, render_start, render_result
 
 
 INGREDIENTS = ("물", "면", "스프", "계란", "치즈")
@@ -31,12 +31,21 @@ def main():
     try:
         controls = Controls()
         try:
-            game = GameSession(time.monotonic())
-
+            game = None
             showing_result = False
+            lcd.show(render_start())
+
             while True:
                 now = time.monotonic()
                 pressed = controls.read_pressed()
+
+                # 'a' 누르면 시작!
+                if game is None:
+                    if "a" in pressed:
+                        game = GameSession(now)
+
+                    time.sleep(0.05)
+                    continue
 
                 # is_finished일 경우 -> result 화면 출력
                 if game.is_finished(now):

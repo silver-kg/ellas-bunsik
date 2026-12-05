@@ -133,6 +133,26 @@ def draw_cooking_controls(image, ingredient):
         )
         x += control_width + gap
 
+# 시작 화면
+def render_start():
+    image = Image.new("RGB", (240, 240), "#fff1dc")
+    draw = ImageDraw.Draw(image)
+
+    draw.rounded_rectangle((24, 42, 215, 117), radius=12, fill="#3d3029")
+    draw.text(
+        (120, 80), "엘라 분식",
+        font=INGREDIENT_FONT, fill="#fff1dc", anchor="mm",
+    )
+
+    draw.rounded_rectangle((56, 153, 183, 190), radius=8, fill="#FFD89A")
+    draw.text(
+        (120, 172), "A  게임 시작",
+        font=BODY_FONT, fill="#30251f", anchor="mm",
+    )
+
+    return image
+
+# 결과 화면
 def render_result(game):
     image = Image.new("RGB", (240, 240), "#fff1dc")
     draw = ImageDraw.Draw(image)
