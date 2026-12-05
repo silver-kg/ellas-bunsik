@@ -164,20 +164,20 @@ def main():
 
                 # 더 처리할 주문이 없는 경우
                 if not game.order_pending:
-                    draw_text(draw, (12, 187), "다음 손님을 기다리는 중")
+                    draw_text(draw, (12, 212), "다음 손님을 기다리는 중")
 
                 elif discarding:
                     draw_text(
                         draw,
-                        (12, 175),
+                        (12, 204),
                         f"냄비 {selected_pot + 1} 비우기 (-500원)\n"
                         "A: 확인  중앙: 취소",
                     )
                     
                 elif serving:
-                    draw_text(draw, (12, 187), "좌/우: 손님 선택\nA: 확인  center: 돌아가기")
+                    draw_text(draw, (12, 204), "좌/우: 손님 선택\nA: 확인  center: 돌아가기")
                 elif now < feedback_until:
-                    draw_text(draw, (12, 187), feedback)
+                    draw_text(draw, (12, 212), feedback)
                 else:
                     draw_cooking_controls(image, INGREDIENTS[selected])
 

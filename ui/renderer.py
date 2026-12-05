@@ -68,35 +68,47 @@ KEY_FONT = BODY_FONT.font_variant(size=12)
 
 def render_game(game, now, selected_pot = 0, selected_customer = None):
     # 현재 게임 상태 표시
-    image = Image.new("RGB", (240, 240), "#fff1dc")
+    image = Image.new("RGB", (240, 240), "#231A26")
     draw = ImageDraw.Draw(image)
 
+    # 색상 지정
+    cream = "#FFF0D9"
+    muted = "#D9BEC7"
+    accent = "#FFD36E"
+
     # 손님 상태 표시
-    draw_text(draw, (12, 5), f"매출: {game.sales:,}원")
+    draw.rectangle((0, 0, 239, 26), fill="#88494D")
+    draw.text((10, 13), f"매출: {game.sales:,}원",
+        font=BODY_FONT, fill=cream, anchor="lm"
+    )
 
     shop_seconds = ceil(game.remaining_time(now))
-    draw_text(draw, (148, 5), f"영업 {shop_seconds}초")
+    draw.text((230, 13), f"영업 {shop_seconds}초",
+        font=BODY_FONT, fill=cream, anchor="rm",
+    )
+
 
     # 손님 그리기
     for index, customer in enumerate(game.customers):
         x = 6 + index * 78
+        center_x = x + 36
         is_selected = index == selected_customer
 
         draw.rounded_rectangle(
-            (x, 28, x + 71, 88),
-            radius=6,
-            fill="#ffe5be" if is_selected else "#fff8ec",
-            outline="#d87c21" if is_selected else "#e0cbb5",
+            (x, 33, x + 71, 101),
+            radius=7,
+            fill="#513646" if is_selected else "#332635",
+            outline=accent if is_selected else "#4A3748",
             width=2 if is_selected else 1,
         )
 
         # 빈 자리 그리기
         if customer is None:
             draw.text(
-                (x + 35, 58),
+                (center_x, 67),
                 "빈자리",
                 font=KEY_FONT,
-                fill="#30251f",
+                fill=muted,
                 anchor="mm"
             )
             continue
@@ -104,67 +116,59 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
         # 자리 번호에 맞는 얼굴
         # TODO: 자리 번호가 아니라 랜덤이면 좋을듯
         portrait = SPRITES[CUSTOMER_SPRITE_NAMES[index]]
-        image.paste(portrait, (x + 10, 31), portrait)
+        image.paste(portrait, (center_x - 16, 38), portrait)
+        order = customer.order_name.removesuffix(" 라면")
+        draw.text(
+            (center_x, 79), order,
+            font=BODY_FONT, fill=cream, anchor="mm",
+        )
 
         # 남은 시간 게이지 바 -> 직관적
         remaining = customer.remaining_time(now)
-        color = "#ad3e35" if remaining <= 5 else "#527b49"
+        ratio = remaining / customer.patience_seconds
+        bar_width = round(54 * max(0.0, min(1.0, ratio)))
+        urgent = remaining <= 5
 
-        draw.text(
-            (x + 56, 47), f"{ceil(remaining)}초",
-            font=KEY_FONT, fill=color, anchor="mm",
-        )
-
-        # 카드 폭에 맞춰 표시
-        order = customer.order_name.removesuffix(" 라면")
-        draw.text(
-            (x + 35, 70), order,
-            font=BODY_FONT, fill="#30251f", anchor="mm",
-        )
-
-        # 게이지 바
-        bar_width = round(54 * remaining / customer.patience_seconds)
-        draw.rectangle((x + 9, 80, x + 62, 83), fill="#e0cbb5")
-        if bar_width > 0:
-            draw.rectangle((x + 9, 80, x + 8 + bar_width, 83), fill=color)
+        draw.rectangle((x + 9, 92, x + 62, 95), fill="#614B5D")
+        if bar_width:
+            draw.rectangle(
+                (x + 9, 92, x + 8 + bar_width, 95),
+                fill="#F58279" if urgent else "#A7C895",
+            )
 
     # 냄비 그리기
     for index, pot in enumerate(game.pots):
         x = 6 + index * 78
-        center_x = x + 35
-        selected = index == selected_pot
+        center_x = x + 36
         state = pot.state(now)
 
-        draw.rounded_rectangle(
-            (x, 94, x + 71, 173),
-            radius=7,
-            fill="#3d3029",
-            outline="#ffb54a" if selected else "#3d3029",
-            width=2 if selected else 1,
-        )
-
-        draw.text(
-            (center_x, 103), f"냄비 {index + 1}",
-            font=KEY_FONT, fill="#fff1dc", anchor="mm",
-        )
+        if index == selected_pot:
+            draw.rounded_rectangle(
+                (x, 108, x + 71, 196),
+                radius=8,
+                fill="#3B2938",
+                outline=accent if selected_customer is None else "#85667B",
+                width=2 if selected_customer is None else 1,
+            )
 
         # 냄비 상태에 맞는 PNG
         sprite = SPRITES[POT_SPRITE_NAMES[state]]
-        image.paste(sprite, (x + 6, 109), sprite)
+        image.paste(sprite, (center_x -30, 118), sprite)
 
         # 토핑 얹기
         if state in ("cooking", "ready"):
-            if "계란" in pot.toppings:
-                egg = SPRITES[TOPPING_SPRITE_NAMES["계란"]]
-                image.paste(egg, (x + 20, 119), egg)
+            for topping, offset in (("계란", -16), ("치즈", 0)):
+                if topping in pot.toppings:
+                    icon = SPRITES[TOPPING_SPRITE_NAMES[topping]]
+                    image.paste(icon, (center_x + offset, 128), icon)
 
-            if "치즈" in pot.toppings:
-                cheese = SPRITES[TOPPING_SPRITE_NAMES["치즈"]]
-                image.paste(cheese, (x + 36, 119), cheese)
-
-        color = {"ready": "#c4e5a0", "burnt": "#ffb4a2"}.get(state, "#fff1dc")
+        color = {
+            "ready": "#C4E5A0",
+            "burnt": "#FFB4A2",
+            "incomplete": "#FFB4A2",
+        }.get(state, cream)
         draw.text(
-            (center_x, 164), POT_CARD_LABELS[state],
+            (center_x, 175), POT_CARD_LABELS[state],
             font=KEY_FONT, fill=color, anchor="mm",
         )
 
@@ -175,21 +179,23 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
             if state == "ready":
                 # 완성 ~ 타기 전
                 ratio = (BURN_SECONS - elapsed) / (BURN_SECONS - COOK_SECONDS)
-                bar_color = "#7fa85d"
+                bar_color = "#A7C895"
             else:
                 # 면 넣은 후
                 ratio = elapsed / COOK_SECONDS
-                bar_color = "#e0a449"
+                bar_color = accent
 
             bar_width = round(54 * max(0.0, min(1.0, ratio)))
-            draw.rectangle((x + 9, 177, x + 62, 180), fill="#dec5ae")
+            draw.rectangle((x + 9, 187, x + 62, 190), fill="#614B5D")
 
-            if bar_width > 0:
+            if bar_width:
                 draw.rectangle(
-                    (x + 9, 177, x + 8 + bar_width, 180),
+                    (x + 9, 187, x + 8 + bar_width, 190),
                     fill=bar_color,
                 )
 
+
+    draw.rectangle((0, 203, 239, 239), fill="#FFF1DC")
     return image
 
 # 하단 조작법 표기
