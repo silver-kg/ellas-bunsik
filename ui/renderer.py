@@ -28,21 +28,31 @@ POT_CARD_LABELS = {
 INGREDIENT_FONT = BODY_FONT.font_variant(size=18)
 KEY_FONT = BODY_FONT.font_variant(size=12)
 
-def render_game(game, now, selected_pot = 0):
+def render_game(game, now, selected_pot = 0, selected_customer = None):
     image = Image.new("RGB", (240, 240), "#fff1dc")
     draw = ImageDraw.Draw(image)
 
     # 손님 상태 표시
-    if game.order_pending:
-        remaining = game.customer.remaining_time(now)
-        order = f"기본 라면 · {ceil(remaining)}초"
-    elif game.customer.status == "left":
-        order = "주문 시간 초과"
-    else:
-        order = "서빙 완료"
+    draw_text(draw, (12, 5), f"매출: {game.sales:,}원")
 
-    draw_text(draw, (12, 12), f"주문: {order}")
-    draw_text(draw, (12, 32), f"매출: {game.sales:,}원")
+    for index, customer in enumerate(game.customers):
+        x = 6 + index * 78
+        is_selected = index == selected_customer
+
+        draw.rounded_rectangle(
+            (x, 28, x + 71, 69),
+            radius=6,
+            fill="#ffe5be" if is_selected else "#fff8ec",
+            outline="#d87c21" if is_selected else "#e0cbb5",
+            width=2 if is_selected else 1,
+        )
+
+        if customer is None:
+            draw_text(draw, (x + 7, 39), "빈자리")
+        else:
+            seconds = ceil(customer.remaining_time(now))
+            draw_text(draw, (x + 7, 30), "기본 라면")
+            draw_text(draw, (x + 7, 48), f"{seconds}초")
 
     for index, pot in enumerate(game.pots):
         x=6+index*78
