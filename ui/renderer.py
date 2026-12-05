@@ -3,6 +3,8 @@ from PIL import Image, ImageDraw
 from math import ceil
 from pathlib import Path
 
+from game.pot import BURN_SECONS, COOK_SECONDS
+
 from .fonts import draw_text, BODY_FONT
 
 # assets/sprites 찾기
@@ -165,6 +167,28 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
             (center_x, 164), POT_CARD_LABELS[state],
             font=KEY_FONT, fill=color, anchor="mm",
         )
+
+        # 냄비 게이지
+        if state in ("needs_soup", "cooking", "ready"):
+            elapsed = now - pot.noodle_added_at
+
+            if state == "ready":
+                # 완성 ~ 타기 전
+                ratio = (BURN_SECONS - elapsed) / (BURN_SECONS - COOK_SECONDS)
+                bar_color = "#7fa85d"
+            else:
+                # 면 넣은 후
+                ratio = elapsed / COOK_SECONDS
+                bar_color = "#e0a449"
+
+            bar_width = round(54 * max(0.0, min(1.0, ratio)))
+            draw.rectangle((x + 9, 177, x + 62, 180), fill="#dec5ae")
+
+            if bar_width > 0:
+                draw.rectangle(
+                    (x + 9, 177, x + 8 + bar_width, 180),
+                    fill=bar_color,
+                )
 
     return image
 
