@@ -10,7 +10,7 @@ from ui.fonts import draw_text
 from ui.renderer import draw_cooking_controls, render_game
 
 
-INGREDIENTS = ("물", "면", "스프")
+INGREDIENTS = ("물", "면", "스프", "계란", "치즈")
 
 
 def main():
@@ -23,6 +23,9 @@ def main():
     serving_customer = None     # 손님 객체
 
     discarding = False
+    
+    feedback = ""
+    feedback_until = 0.0
 
     lcd = LcdDisplay()
     try:
@@ -58,7 +61,14 @@ def main():
                             serving = False
                             serving_customer = None
                         elif "a" in pressed:
-                            game.serve(now, selected_pot, selected_customer, serving_customer)
+                            served = game.serve(now, selected_pot, selected_customer, serving_customer)
+
+                            if not served:
+                                if game.pots[selected_pot].state(now) == "ready":
+                                    feedback = "주문과 토핑이 달라요"
+                                else:
+                                    feedback = "서빙할 수 없는 라면이에요"
+                                feedback_until = now + 2.0
                             serving = False
                             serving_customer = None
                             
@@ -93,12 +103,16 @@ def main():
 
                         # selected에 따라 재료 넣기
                         if "a" in pressed:
-                            if selected == 0:
+                            ingredient = INGREDIENTS[selected]
+
+                            if ingredient == "물":
                                 pot.add_water()
-                            elif selected == 1:
+                            elif ingredient == "면":
                                 pot.add_noodles(now)
-                            else:
+                            elif ingredient == "스프":
                                 pot.add_soup(now)
+                            else:
+                                pot.add_topping(ingredient, now)
 
                         # b 누를 경우 서빙 활성화
                         elif "b" in pressed and pot.state(now) == "ready": # ready 상태인 pot만 서빙할 수 있음
@@ -131,6 +145,8 @@ def main():
                     
                 elif serving:
                     draw_text(draw, (12, 187), "좌/우: 손님 선택\nA: 확인  center: 돌아가기")
+                elif now < feedback_until:
+                    draw_text(draw, (12, 187), feedback)
                 else:
                     draw_cooking_controls(image, INGREDIENTS[selected])
 

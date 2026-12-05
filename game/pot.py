@@ -8,6 +8,8 @@ class Pot:
         # noodle 넣고 시간 측정 시작됨
         self.noodle_added_at: float | None = None
         self.has_soup = False
+        # 추가 토핑 (계란, 치즈)
+        self.toppings = set()
 
     # 물 넣기
     def add_water(self) -> bool:
@@ -36,6 +38,16 @@ class Pot:
             return False
 
         self.has_soup = True
+        return True
+
+    # 추가 토핑 (계란, 치즈)
+    def add_topping(self, topping: str, now: float) -> bool:
+        if topping not in ("계란", "치즈") or topping in self.toppings:
+            return False
+        if self.state(now) != "cooking":
+            return False
+
+        self.toppings.add(topping)
         return True
 
     # Pot 상태
