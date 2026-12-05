@@ -3,6 +3,8 @@ import time
 from PIL import ImageDraw
 
 from game.session import GameSession, DIFFICULTY_SETTINGS
+from game.records import update_record
+
 from hardware.controls import Controls
 from hardware.display import LcdDisplay
 
@@ -68,8 +70,10 @@ def main():
                 # is_finished일 경우 -> result 화면 출력
                 if game.is_finished(now):
                     if not showing_result:
-                        lcd.show(render_result(game))
+                        best_score, is_new_record = update_record(game.difficulty, game.sales)
+                        lcd.show(render_result(game, best_score, is_new_record))
                         showing_result = True
+                        
                     elif "a" in pressed:
                         game = GameSession(now, DIFFICULTIES[difficulty_index])
 

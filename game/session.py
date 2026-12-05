@@ -6,11 +6,11 @@ BASIC_RAMEN_PRICE = 3000
 TOPPING_PRICE = 500
 DISCARD_COST = 500
 CUSTOMER_ARRIVAL_INTERVAL = 6.0     # 손님 등장 간격
-SHOP_DURATION = 40.0
+SHOP_DURATION = 90.0
 
 # 난이도
 DIFFICULTY_SETTINGS = {
-    "쉬움": (40, (80, 15, 5, 0)),
+    "쉬움": (45, (80, 15, 5, 1)),
     "보통": (30, (25, 25, 25, 25)),
     "어려움": (24, (10, 20, 20, 50)),
 }

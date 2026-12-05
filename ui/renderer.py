@@ -328,11 +328,15 @@ def render_instructions():
     return image
 
 # 결과 화면
-def render_result(game):
+def render_result(game, best_score=None, is_new_record=False):
     image = Image.new("RGB", (240, 240), "#fff1dc")
     draw = ImageDraw.Draw(image)
     center_x = image.width // 2
     ink = "#30251f"
+    gold = "#FFD36E"
+
+    score_font = BODY_FONT.font_variant(size=24)
+    small_font = BODY_FONT.font_variant(size=13)
 
     draw.text(
         (center_x, 32), "영업 종료",
@@ -340,16 +344,27 @@ def render_result(game):
     )
 
     draw.rounded_rectangle(
-        (24, 56, 216, 123), radius=12, fill="#3d3029",
+        (24, 56, 216, 137), radius=12, fill="#3d3029",
     )
     draw.text(
-        (center_x, 75), "최종 정산",
+        (center_x, 72), "최종 정산",
         font=BODY_FONT, fill="#ffe5be", anchor="mm",
     )
     draw.text(
-        (center_x, 101), f"{game.sales:,}원",
-        font=INGREDIENT_FONT, fill="white", anchor="mm",
+        (center_x, 97), f"{game.sales:,}원",
+        font=score_font, fill="white", anchor="mm",
     )
+
+    if is_new_record:
+        draw.text(
+            (center_x, 122), "신기록 달성!",
+            font=BODY_FONT, fill=gold, anchor="mm",
+        )
+    elif best_score is not None:
+        draw.text(
+            (center_x, 122), f"최고 기록 {best_score:,}원",
+            font=small_font, fill="#E9D8CF", anchor="mm",
+        )
 
     # 기록 표시
     stats = (
