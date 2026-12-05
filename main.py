@@ -7,7 +7,7 @@ from hardware.controls import Controls
 from hardware.display import LcdDisplay
 
 from ui.fonts import draw_text
-from ui.renderer import draw_cooking_controls, render_game, render_result
+from ui.renderer import draw_cooking_controls, draw_footer_message, render_game, render_start, render_result
 
 
 INGREDIENTS = ("물", "면", "스프", "계란", "치즈")
@@ -31,12 +31,21 @@ def main():
     try:
         controls = Controls()
         try:
-            game = GameSession(time.monotonic())
-
+            game = None
             showing_result = False
+            lcd.show(render_start())
+
             while True:
                 now = time.monotonic()
                 pressed = controls.read_pressed()
+
+                # 'a' 누르면 시작!
+                if game is None:
+                    if "a" in pressed:
+                        game = GameSession(now)
+
+                    time.sleep(0.05)
+                    continue
 
                 # is_finished일 경우 -> result 화면 출력
                 if game.is_finished(now):
@@ -151,26 +160,24 @@ def main():
                             discarding = True
 
                 image = render_game(game, now, selected_pot, selected_customer if serving else None)
-                draw = ImageDraw.Draw(image)
 
                 # 더 처리할 주문이 없는 경우
                 if not game.order_pending:
-                    draw_text(draw, (12, 187), "다음 손님을 기다리는 중")
+                    draw_footer_message(image, "다음 손님을 기다리는 중")
 
                 elif discarding:
-                    draw_text(
-                        draw,
-                        (12, 175),
-                        f"냄비 {selected_pot + 1} 비우기 (-500원)\n"
-                        "A: 확인  중앙: 취소",
+                    draw_footer_message(
+                        image,
+                        f"냄비 {selected_pot + 1} 비우기 (-500원)"
+                        "A: 확인  center: 취소",
                     )
                     
                 elif serving:
-                    draw_text(draw, (12, 187), "좌/우: 손님 선택\nA: 확인  center: 돌아가기")
+                    draw_footer_message(image, "좌/우: 손님 선택\nA: 확인  center: 돌아가기")
                 elif now < feedback_until:
-                    draw_text(draw, (12, 187), feedback)
+                    draw_footer_message(image, feedback)
                 else:
-                    draw_cooking_controls(image, INGREDIENTS[selected])
+                    draw_cooking_controls(image, INGREDIENTS[selected], INGREDIENTS)
 
                 # 화면 보여주기
                 lcd.show(image)

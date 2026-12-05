@@ -1,10 +1,51 @@
 from PIL import Image, ImageDraw
 
 from math import ceil
+from pathlib import Path
+
+from game.pot import BURN_SECONS, COOK_SECONDS
 
 from .fonts import draw_text, BODY_FONT
 
+# assets/sprites 찾기
+SPRITE_DIR = Path(__file__).resolve().parent.parent / "assets" / "sprites"
 
+# 냄비 상태 - png 연결
+POT_SPRITE_NAMES = {
+    "empty": "pot_empty",
+    "water_only": "pot_water",
+    "needs_soup": "pot_noodles",
+    "incomplete": "pot_noodles",
+    "cooking": "pot_ramen",
+    "ready": "pot_ramen",
+    "burnt": "pot_burnt",
+}
+
+# 토핑 - png 연결
+TOPPING_SPRITE_NAMES = {
+    "계란": "topping_egg",
+    "치즈": "topping_cheese",
+}
+
+# 손님 - png 연결
+CUSTOMER_SPRITE_NAMES = ("customer_01", "customer_02", "customer_03")
+
+SPRITES = {}
+sprite_names = (
+    set(POT_SPRITE_NAMES.values())
+    | set(TOPPING_SPRITE_NAMES.values())
+    | set(CUSTOMER_SPRITE_NAMES)
+)
+
+for name in sprite_names:
+    with Image.open(SPRITE_DIR / f"{name}.png") as source:
+        SPRITES[name] = source.convert("RGBA")
+
+for name in set(POT_SPRITE_NAMES.values()):
+    SPRITES[name] = SPRITES[name].resize((68, 54), Image.Resampling.NEAREST)
+
+
+# 냄비 내부 상태 message
 POT_STATE_LABELS = {
     "empty": "물을 넣으세요",
     "water_only": "면을 넣으세요",
@@ -15,6 +56,7 @@ POT_STATE_LABELS = {
     "burnt": "라면이 탔어요",
 }
 
+# 냄비 label 전환
 POT_CARD_LABELS = {
     **POT_STATE_LABELS,
     "empty": "물 넣기",
@@ -26,113 +68,215 @@ POT_CARD_LABELS = {
 
 # font 크기 (재료, 조작키)
 INGREDIENT_FONT = BODY_FONT.font_variant(size=18)
-KEY_FONT = BODY_FONT.font_variant(size=12)
+KEY_FONT = BODY_FONT.font_variant(size=15)
 
 def render_game(game, now, selected_pot = 0, selected_customer = None):
-    image = Image.new("RGB", (240, 240), "#fff1dc")
+    # 현재 게임 상태 표시
+    image = Image.new("RGB", (240, 240), "#352530")
     draw = ImageDraw.Draw(image)
 
+    # 색상 지정
+    cream = "#FFF0D9"
+    muted = "#D9BEC7"
+    accent = "#FFD36E"
+
     # 손님 상태 표시
-    draw_text(draw, (12, 5), f"매출: {game.sales:,}원")
+    draw.rectangle((0, 0, 239, 23), fill="#9F5055")
+    draw.text((8, 12), f"매출: {game.sales:,}원",
+        font=BODY_FONT, fill=cream, anchor="lm"
+    )
 
     shop_seconds = ceil(game.remaining_time(now))
-    draw_text(draw, (148, 5), f"영업 {shop_seconds}초")
+    draw.text((232, 12), f"영업 {shop_seconds}초",
+        font=BODY_FONT, fill=cream, anchor="rm",
+    )
 
+
+    # 손님 그리기
     for index, customer in enumerate(game.customers):
         x = 6 + index * 78
+        center_x = x + 36
         is_selected = index == selected_customer
 
         draw.rounded_rectangle(
-            (x, 28, x + 71, 69),
-            radius=6,
-            fill="#ffe5be" if is_selected else "#fff8ec",
-            outline="#d87c21" if is_selected else "#e0cbb5",
+            (x, 28, x + 71, 91),
+            radius=7,
+            fill="#654757" if is_selected else "#593B49",
+            outline=accent if is_selected else "#8E616C",
             width=2 if is_selected else 1,
         )
 
+        # 빈 자리 그리기
         if customer is None:
-            draw_text(draw, (x + 7, 39), "빈자리")
-        else:
-            seconds = ceil(customer.remaining_time(now))
-            draw_text(draw, (x + 7, 30), customer.order_name)
-            draw_text(draw, (x + 7, 48), f"{seconds}초")
+            draw.text(
+                (center_x, 60),
+                "빈자리",
+                font=KEY_FONT,
+                fill=muted,
+                anchor="mm"
+            )
+            continue
 
-    for index, pot in enumerate(game.pots):
-        x=6+index*78
-        selected = index == selected_pot
-
-        draw.rounded_rectangle(
-            (x, 75, x+71, 160),
-            fill="#3d3029",
-            outline="#ffb54a" if selected else "#3d3029",
-            width=3 if selected else 1,
+        # 자리 번호에 맞는 얼굴
+        # TODO: 자리 번호가 아니라 랜덤이면 좋을듯
+        portrait = SPRITES[CUSTOMER_SPRITE_NAMES[index]]
+        image.paste(portrait, (center_x - 16, 32), portrait)
+        order = customer.order_name.removesuffix(" 라면")
+        draw.text(
+            (center_x, 72), order,
+            font=BODY_FONT, fill=cream, anchor="mm",
         )
 
-        draw_text(draw, (x+7, 91), f"냄비 {index+1}", fill="white")
-        pot_label = POT_CARD_LABELS[pot.state(now)]
-        draw_text(draw, (x+7, 121), pot_label, fill="white")
+        # 남은 시간 게이지 바 -> 직관적
+        remaining = customer.remaining_time(now)
+        ratio = remaining / customer.patience_seconds
+        bar_width = round(54 * max(0.0, min(1.0, ratio)))
+        urgent = remaining <= 5
 
-        if pot.toppings:
-            topping_label = "+".join(
-                topping for topping in ("계란", "치즈")
-                if topping in pot.toppings
+        draw.rectangle((x + 9, 82, x + 62, 85), fill="#614B5D")
+        if bar_width:
+            draw.rectangle(
+                (x + 9, 82, x + 8 + bar_width, 85),
+                fill="#F58279" if urgent else "#A7C895",
             )
-            draw_text(draw, (x+7, 140), topping_label, fill="white")
 
+    # 냄비 그리기
+    for index, pot in enumerate(game.pots):
+        x = 6 + index * 78
+        center_x = x + 36
+        state = pot.state(now)
+
+        if index == selected_pot:
+            draw.rounded_rectangle(
+                (x, 97, x + 71, 181),
+                radius=8,
+                fill="#59404B",
+                outline=accent if selected_customer is None else "#85667B",
+                width=2 if selected_customer is None else 1,
+            )
+
+        # 냄비 상태에 맞는 PNG
+        sprite = SPRITES[POT_SPRITE_NAMES[state]]
+        image.paste(sprite, (center_x -sprite.width // 2, 101), sprite)
+
+        # 토핑 얹기
+        if state in ("cooking", "ready"):
+            for topping, offset in (("계란", -16), ("치즈", 0)):
+                if topping in pot.toppings:
+                    icon = SPRITES[TOPPING_SPRITE_NAMES[topping]]
+                    image.paste(icon, (center_x + offset, 114), icon)
+
+        color = {
+            "ready": "#C4E5A0",
+            "burnt": "#FFB4A2",
+            "incomplete": "#FFB4A2",
+        }.get(state, cream)
+        draw.text(
+            (center_x, 164), POT_CARD_LABELS[state],
+            font=KEY_FONT, fill=color, anchor="mm",
+        )
+
+        # 냄비 게이지
+        if state in ("needs_soup", "cooking", "ready"):
+            elapsed = now - pot.noodle_added_at
+
+            if state == "ready":
+                # 완성 ~ 타기 전
+                ratio = (BURN_SECONS - elapsed) / (BURN_SECONS - COOK_SECONDS)
+                bar_color = "#A7C895"
+            else:
+                # 면 넣은 후
+                ratio = elapsed / COOK_SECONDS
+                bar_color = accent
+
+            bar_width = round(54 * max(0.0, min(1.0, ratio)))
+            draw.rectangle((x + 9, 174, x + 62, 177), fill="#614B5D")
+
+            if bar_width:
+                draw.rectangle(
+                    (x + 9, 174, x + 8 + bar_width, 177),
+                    fill=bar_color,
+                )
+
+
+    draw.line((6, 189, image.width - 7, 189), fill="#79545F")
     return image
 
 # 하단 조작법 표기
-def draw_cooking_controls(image, ingredient):
+def draw_cooking_controls(
+    image,
+    ingredient,
+    ingredients=("물", "면", "스프", "계란", "치즈"),
+):
     draw = ImageDraw.Draw(image)
-    margin = 8
-    key_gap = 3
-    y = image.height - 20
-    ink = "#30251f"
+    recipe_font = INGREDIENT_FONT.font_variant(size=16)
 
-    # 폭 -> 가장 긴 재료 기준
-    ingredient_width = max(
-        draw.textlength(f"재료: {name}", font=INGREDIENT_FONT)
-        for name in ("물", "면", "스프", "계란", "치즈")
+    recipe_width = max(
+        draw.textlength(f"‹ {name} ›", font=recipe_font)
+        for name in ingredients
     )
+    actions = ("A: 넣기", "B: 서빙")
+    widths = [draw.textlength(action, font=KEY_FONT) for action in actions]
 
-    controls = (("A:", "넣기"), ("B:", "서빙"), ("center:", "비우기"))
-    control_sizes = []
+    gap = 14
+    row_width = recipe_width + sum(widths) + gap * len(actions)
+    x = (image.width - row_width) / 2
 
-    for key, action in controls:
-        key_width = draw.textlength(key, font=KEY_FONT)
-        action_width = draw.textlength(action, font=BODY_FONT)
-        control_sizes.append((key_width, key_width + key_gap + action_width))
-
-    # (전체 가능 - 재료 폭) / 제어 개수 = 제어 당 폭
-    available_width = image.width - 2 * margin
-    used_width = ingredient_width + sum(width for _, width in control_sizes)
-    gap = (available_width - used_width) / len(controls)
-
-    draw.rounded_rectangle(
-        (margin - 4, y - 11, margin + ingredient_width + 3, y + 11),
-        radius=5,
-        fill="#FFD89A",
-    )
     draw.text(
-        (margin, y),
-        f"재료: {ingredient}",
-        font=INGREDIENT_FONT,
-        fill=ink,
-        anchor="lm",
+        (x, 204), f"‹ {ingredient} ›",
+        font=recipe_font, fill="#FFD36E", anchor="lm",
+    )
+    x += recipe_width + gap
+
+    for action, width in zip(actions, widths):
+        draw.text(
+            (x, 204), action,
+            font=KEY_FONT, fill="#FFF0D9", anchor="lm",
+        )
+        x += width + gap
+
+    draw.text(
+        (image.width // 2, 226), "상/하: 재료 선택 · center: 비우기",
+        font=KEY_FONT, fill="#E9CAD0", anchor="mm",
     )
 
-    x = margin + ingredient_width + gap
-    for (key, action), (key_width, control_width) in zip(controls, control_sizes):
-        draw.text((x, y), key, font=KEY_FONT, fill=ink, anchor="lm")
-        draw.text(
-            (x + key_width + key_gap, y),
-            action,
-            font=BODY_FONT,
-            fill=ink,
-            anchor="lm",
-        )
-        x += control_width + gap
+# 하단 메세지
+def draw_footer_message(image, message, detail=None):
+    draw = ImageDraw.Draw(image)
+    center_x = image.width // 2
 
+    draw.text(
+        (center_x, 204 if detail else 215), message,
+        font=KEY_FONT, fill="#FFF0D9", anchor="mm",
+    )
+
+    if detail:
+        draw.text(
+            (center_x, 226), detail,
+            font=KEY_FONT, fill="#FFD36E", anchor="mm",
+        )
+
+
+# 시작 화면
+def render_start():
+    image = Image.new("RGB", (240, 240), "#fff1dc")
+    draw = ImageDraw.Draw(image)
+
+    draw.rounded_rectangle((24, 42, 215, 117), radius=12, fill="#3d3029")
+    draw.text(
+        (120, 80), "엘라 분식",
+        font=INGREDIENT_FONT, fill="#fff1dc", anchor="mm",
+    )
+
+    draw.rounded_rectangle((56, 153, 183, 190), radius=8, fill="#FFD89A")
+    draw.text(
+        (120, 172), "A  게임 시작",
+        font=BODY_FONT, fill="#30251f", anchor="mm",
+    )
+
+    return image
+
+# 결과 화면
 def render_result(game):
     image = Image.new("RGB", (240, 240), "#fff1dc")
     draw = ImageDraw.Draw(image)
@@ -156,6 +300,7 @@ def render_result(game):
         font=INGREDIENT_FONT, fill="white", anchor="mm",
     )
 
+    # 기록 표시
     stats = (
         ("서빙", game.served_count),
         ("손님 이탈", game.left_count),
