@@ -3,12 +3,13 @@ from .customer import Customer
 
 BASIC_RAMEN_PRICE = 3000
 DISCARD_COST = 500
-# 손님 등장 간격
-CUSTOMER_ARRIVAL_INTERVAL = 6.0
+CUSTOMER_ARRIVAL_INTERVAL = 6.0     # 손님 등장 간격
+SHOP_DURATION = 40.0
 
 class GameSession:
     # 초기화
     def __init__(self, now):
+        self.started_at = now
         self.pots = [Pot() for _ in range(3)]
         # 처음 상태 - [첫 손님, 빈 자리, 빈 자리]
         self.customers = [Customer(now), None, None]
@@ -20,13 +21,29 @@ class GameSession:
         ]
         self.sales = 0
 
+        self.served_count = 0
+        self.left_count = 0
+        self.discarded_count = 0
+
     # 남은 손님 유무
     @property
     def order_pending(self):
         # 손님이 한 명이라도 있으면 -> True
         return any(customer is not None for customer in self.customers)
+    
+    # 남은 운영 시간 계산
+    def remaining_time(self, now):
+        elapsed = now - self.started_at
+        return max(0.0, SHOP_DURATION - elapsed)
+    
+    # 운영 종료
+    def is_finished(self, now):
+        return self.remaining_time(now) == 0
 
     def update(self, now):
+        if self.is_finished(now):
+            return
+        
         for index, customer in enumerate(self.customers):
             # 빈 자리일 경우
             if customer is None:
@@ -36,11 +53,16 @@ class GameSession:
             # 대기 시간 초과
             elif customer.remaining_time(now) == 0:
                 customer.status = "left"
+                self.left_count += 1
+                
                 self.customers[index] = None
                 self.next_arrival_at[index] = now + CUSTOMER_ARRIVAL_INTERVAL
 
     # 주문 확인
     def serve(self, now, pot_index, customer_index, customer):
+        if self.is_finished(now):
+            return False
+        
         self.update(now)
 
         # 대기 주문 X
@@ -60,11 +82,16 @@ class GameSession:
         self.next_arrival_at[customer_index] = now + CUSTOMER_ARRIVAL_INTERVAL
 
         self.sales += BASIC_RAMEN_PRICE
+        self.served_count += 1
+
         self.pots[pot_index] = Pot()    # 냄비 초기화
         return True
 
     # 냄비 비우기
     def discard_pot(self, now, pot_index):
+        if self.is_finished(now):
+            return False
+        
         # 주문이 끝난 경우
         if not self.order_pending:
             return False
@@ -74,4 +101,5 @@ class GameSession:
 
         self.pots[pot_index] = Pot()    # 초기화
         self.sales -= DISCARD_COST      # 매출 차감
+        self.discarded_count += 1
         return True

@@ -35,6 +35,9 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
     # 손님 상태 표시
     draw_text(draw, (12, 5), f"매출: {game.sales:,}원")
 
+    shop_seconds = ceil(game.remaining_time(now))
+    draw_text(draw, (148, 5), f"영업 {shop_seconds}초")
+
     for index, customer in enumerate(game.customers):
         x = 6 + index * 78
         is_selected = index == selected_customer
@@ -129,3 +132,45 @@ def draw_cooking_controls(image, ingredient):
             anchor="lm",
         )
         x += control_width + gap
+
+def render_result(game):
+    image = Image.new("RGB", (240, 240), "#fff1dc")
+    draw = ImageDraw.Draw(image)
+    center_x = image.width // 2
+    ink = "#30251f"
+
+    draw.text(
+        (center_x, 32), "영업 종료",
+        font=INGREDIENT_FONT, fill=ink, anchor="mm",
+    )
+
+    draw.rounded_rectangle(
+        (24, 56, 216, 123), radius=12, fill="#3d3029",
+    )
+    draw.text(
+        (center_x, 75), "최종 정산",
+        font=BODY_FONT, fill="#ffe5be", anchor="mm",
+    )
+    draw.text(
+        (center_x, 101), f"{game.sales:,}원",
+        font=INGREDIENT_FONT, fill="white", anchor="mm",
+    )
+
+    stats = (
+        ("서빙", game.served_count),
+        ("손님 이탈", game.left_count),
+        ("폐기", game.discarded_count),
+    )
+    cell_width = image.width / len(stats)
+
+    for index, (label, count) in enumerate(stats):
+        x = (index + 0.5) * cell_width
+        draw.text((x, 151), label, font=BODY_FONT, fill=ink, anchor="mm")
+        draw.text((x, 175), f"{count}건", font=INGREDIENT_FONT, fill=ink, anchor="mm")
+
+    draw.text(
+        (center_x, 218), "A: 다시 시작",
+        font=BODY_FONT, fill=ink, anchor="mm",
+    )
+
+    return image
