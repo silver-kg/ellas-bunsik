@@ -18,6 +18,10 @@ def main():
     selected_pot = 0
 
     serving = False
+
+    selected_customer = 0       # 손님 자리 번호
+    serving_customer = None     # 손님 객체
+
     discarding = False
 
     lcd = LcdDisplay()
@@ -31,6 +35,12 @@ def main():
                 game.update(now)
                 
                 pressed = controls.read_pressed()
+
+                # TODO
+                if serving and game.customers[selected_customer] is not serving_customer:
+                    serving = False
+                    serving_customer = None
+                    pressed = set()
 
                 # 처리할 주문이 남아 있는 경우
                 if game.order_pending:
@@ -46,9 +56,23 @@ def main():
                     elif serving:
                         if "center" in pressed:
                             serving = False
+                            serving_customer = None
                         elif "a" in pressed:
-                            game.serve(now, selected_pot)
+                            game.serve(now, selected_pot, selected_customer, serving_customer)
                             serving = False
+                            serving_customer = None
+                            
+                        # 좌우 이동 - 손님 선택
+                        elif "left" in pressed or "right" in pressed:
+                            occupied = [
+                                index
+                                for index, customer in enumerate(game.customers)
+                                if customer is not None     # 손님이 없으면 건너뜀
+                            ]
+                            current = occupied.index(selected_customer)     # 현재 손님 o 자리
+                            step =-1 if "left" in pressed else 1
+                            selected_customer = occupied[(current + step)%len(occupied)]
+                            serving_customer = game.customers[selected_customer]
 
                     # 서빙 비활성화 된 경우
                     else:
@@ -78,22 +102,24 @@ def main():
 
                         # b 누를 경우 서빙 활성화
                         elif "b" in pressed and pot.state(now) == "ready": # ready 상태인 pot만 서빙할 수 있음
+                            selected_customer = next(
+                                index
+                                for index, customer in enumerate(game.customers)
+                                if customer is not None     # 빈 자리 건너뜀
+                            )
+                            serving_customer = game.customers[selected_customer]
                             serving = True
+
                         # center 누를 경우 비우기 활성화
                         elif "center" in pressed and pot.state(now) != "empty":
                             discarding = True
 
-                image = render_game(game, now, selected_pot)
+                image = render_game(game, now, selected_pot, selected_customer if serving else None)
                 draw = ImageDraw.Draw(image)
 
                 # 더 처리할 주문이 없는 경우
                 if not game.order_pending:
-                    if game.customer.status == "left":
-                        message = "손님이 떠났어요"
-                    else:
-                        message = "주문 처리 완료!"
-                    
-                    draw_text(draw, (12, 187), message)
+                    draw_text(draw, (12, 187), "다음 손님을 기다리는 중")
 
                 elif discarding:
                     draw_text(
@@ -104,7 +130,7 @@ def main():
                     )
                     
                 elif serving:
-                    draw_text(draw, (12, 187), "A: 확인  center: 돌아가기")
+                    draw_text(draw, (12, 187), "좌/우: 손님 선택\nA: 확인  center: 돌아가기")
                 else:
                     draw_cooking_controls(image, INGREDIENTS[selected])
 
