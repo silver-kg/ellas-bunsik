@@ -20,7 +20,7 @@ class GameSession:
     def __init__(self, now, difficulty = "보통"):
         self.difficulty = difficulty
         self.started_at = now
-        self.pots = [Pot() for _ in range(3)]
+        self.pots = [self.create_pot() for _ in range(3)]
         # 처음 상태 - [첫 손님, 빈 자리, 빈 자리]
         self.customers = [self.create_customer(now), None, None]
         
@@ -35,6 +35,11 @@ class GameSession:
         self.left_count = 0
         self.discarded_count = 0
 
+    def create_pot(self):
+        if self.difficulty == "쉬움":
+            return Pot(cook_seconds=9, burn_seconds=24)
+        return Pot()
+    
     def create_customer(self, now):
         patience, order_weights = DIFFICULTY_SETTINGS[self.difficulty]
         order = choices(RAMEN_ORDERS, weights=order_weights, k=1)[0]
@@ -63,14 +68,14 @@ class GameSession:
             # 빈 자리일 경우
             if customer is None:
                 if now >= self.next_arrival_at[index]:
-                    self.customers[index] = Customer(now)
+                    self.customers[index] = self.create_customer(now)
 
             # 대기 시간 초과
             elif customer.remaining_time(now) == 0:
                 customer.status = "left"
                 self.left_count += 1
                 
-                self.customers[index] = self.create_customer(now)
+                self.customers[index] = None
                 self.next_arrival_at[index] = now + CUSTOMER_ARRIVAL_INTERVAL
 
     # 주문 확인
@@ -100,7 +105,7 @@ class GameSession:
         self.sales += payment
         self.served_count += 1
 
-        self.pots[pot_index] = Pot()    # 냄비 초기화
+        self.pots[pot_index] = self.create_pot()    # 냄비 초기화
         return True
 
     # 냄비 비우기
@@ -115,7 +120,7 @@ class GameSession:
         if self.pots[pot_index].state(now) == "empty":
             return False
 
-        self.pots[pot_index] = Pot()    # 초기화
+        self.pots[pot_index] = self.create_pot()    # 초기화
         self.sales -= DISCARD_COST      # 매출 차감
         self.discarded_count += 1
         return True

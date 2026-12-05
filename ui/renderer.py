@@ -182,11 +182,12 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
 
             if state == "ready":
                 # 완성 ~ 타기 전
-                ratio = (BURN_SECONS - elapsed) / (BURN_SECONS - COOK_SECONDS)
+                serving_window = pot.burn_seconds - pot.cook_seconds
+                ratio = (pot.burn_seconds - elapsed) / serving_window
                 bar_color = "#A7C895"
             else:
                 # 면 넣은 후
-                ratio = elapsed / COOK_SECONDS
+                ratio = elapsed / pot.cook_seconds
                 bar_color = accent
 
             bar_width = round(54 * max(0.0, min(1.0, ratio)))
