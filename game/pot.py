@@ -3,7 +3,10 @@ BURN_SECONS = 15    # 라면 타는 판정 시각
 
 class Pot:
     # 초기화
-    def __init__(self) -> None:
+    def __init__(self, cook_seconds=COOK_SECONDS, burn_seconds=BURN_SECONS) -> None:
+        self.cook_seconds = cook_seconds
+        self.burn_seconds = burn_seconds
+        
         self.has_water = False
         # noodle 넣고 시간 측정 시작됨
         self.noodle_added_at: float | None = None
@@ -34,7 +37,7 @@ class Pot:
         if self.noodle_added_at is None or self.has_soup:
             return False
         # 면 넣고 나서 COOK_SECONDS가 지나면 완성됨 -> 스프 넣을 수 없음
-        if now - self.noodle_added_at >= COOK_SECONDS:
+        if now - self.noodle_added_at >= self.cook_seconds:
             return False
 
         self.has_soup = True
@@ -58,15 +61,15 @@ class Pot:
         
         elapsed = now - self.noodle_added_at
 
-        # BURN_SECONS 초과 시
-        if elapsed >= BURN_SECONS:
+        # burn_seconds 초과 시
+        if elapsed >= self.burn_seconds:
             return "burnt"
         
         # 초과는 X, 스프는 X일 경우
         if not self.has_soup:
-            return "needs_soup" if elapsed < COOK_SECONDS else "incomplete"
+            return "needs_soup" if elapsed < self.cook_seconds else "incomplete"
         
         # 초과는 X, 스프는 O, COOK_SECONS 초과 시
-        if elapsed >= COOK_SECONDS:
+        if elapsed >= self.cook_seconds:
             return "ready"
         return "cooking"

@@ -182,11 +182,12 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
 
             if state == "ready":
                 # 완성 ~ 타기 전
-                ratio = (BURN_SECONS - elapsed) / (BURN_SECONS - COOK_SECONDS)
+                serving_window = pot.burn_seconds - pot.cook_seconds
+                ratio = (pot.burn_seconds - elapsed) / serving_window
                 bar_color = "#A7C895"
             else:
                 # 면 넣은 후
-                ratio = elapsed / COOK_SECONDS
+                ratio = elapsed / pot.cook_seconds
                 bar_color = accent
 
             bar_width = round(54 * max(0.0, min(1.0, ratio)))
@@ -258,30 +259,85 @@ def draw_footer_message(image, message, detail=None):
 
 
 # 시작 화면
-def render_start():
-    image = Image.new("RGB", (240, 240), "#fff1dc")
+def render_start(difficulty="보통"):
+    image = Image.new("RGB", (240, 240), "#352530")
     draw = ImageDraw.Draw(image)
+    center_x = image.width // 2
+    title_font = BODY_FONT.font_variant(size=26)
+    difficulty_font = BODY_FONT.font_variant(size=18)
 
-    draw.rounded_rectangle((24, 42, 215, 117), radius=12, fill="#3d3029")
     draw.text(
-        (120, 80), "엘라 분식",
-        font=INGREDIENT_FONT, fill="#fff1dc", anchor="mm",
+        (center_x, 35), "엘라 분식",
+        font=title_font, fill="#FFF0D9", anchor="mm",
     )
 
-    draw.rounded_rectangle((56, 153, 183, 190), radius=8, fill="#FFD89A")
+    pot = SPRITES["pot_ramen"]
+    image.paste(pot, (center_x - pot.width // 2, 58), pot)
+
+    draw.line((30, 123, 210, 123), fill="#79545F")
     draw.text(
-        (120, 172), "A  게임 시작",
-        font=BODY_FONT, fill="#30251f", anchor="mm",
+        (center_x, 145), f"난이도  {difficulty}",
+        font=difficulty_font, fill="#FFD36E", anchor="mm",
+    )
+    draw.text(
+        (center_x, 171), "위/아래: 난이도 선택",
+        font=BODY_FONT, fill="#E9CAD0", anchor="mm",
+    )
+    draw.text(
+        (center_x, 205), "A 시작 · B 게임 방법",
+        font=BODY_FONT, fill="#FFF0D9", anchor="mm",
+    )
+
+    return image
+
+# 방법 화면
+def render_instructions():
+    image = Image.new("RGB", (240, 240), "#352530")
+    draw = ImageDraw.Draw(image)
+
+    draw.text(
+        (120, 26), "게임 방법",
+        font=INGREDIENT_FONT, fill="#FFD36E", anchor="mm",
+    )
+    draw.line((12, 43, 227, 43), fill="#79545F")
+
+    instructions = (
+        ("좌/우", "냄비 선택"),
+        ("상/하", "재료 선택"),
+        ("A", "선택한 재료 넣기"),
+        ("B → A", "손님을 골라 서빙"),
+        ("center → A", "선택한 냄비 비우기"),
+    )
+
+    for index, (key, action) in enumerate(instructions):
+        y = 61 + index * 24
+        draw.text(
+            (14, y), key,
+            font=BODY_FONT, fill="#FFD36E", anchor="lm",
+        )
+        draw.text(
+            (88, y), action,
+            font=BODY_FONT, fill="#FFF0D9", anchor="lm",
+        )
+
+    draw.line((12, 196, 227, 196), fill="#79545F")
+    draw.text(
+        (120, 216), "A: 시작 · center: 뒤로",
+        font=BODY_FONT, fill="#FFF0D9", anchor="mm",
     )
 
     return image
 
 # 결과 화면
-def render_result(game):
+def render_result(game, best_score=None, is_new_record=False):
     image = Image.new("RGB", (240, 240), "#fff1dc")
     draw = ImageDraw.Draw(image)
     center_x = image.width // 2
     ink = "#30251f"
+    gold = "#FFD36E"
+
+    score_font = BODY_FONT.font_variant(size=24)
+    small_font = BODY_FONT.font_variant(size=13)
 
     draw.text(
         (center_x, 32), "영업 종료",
@@ -289,16 +345,27 @@ def render_result(game):
     )
 
     draw.rounded_rectangle(
-        (24, 56, 216, 123), radius=12, fill="#3d3029",
+        (24, 56, 216, 137), radius=12, fill="#3d3029",
     )
     draw.text(
-        (center_x, 75), "최종 정산",
+        (center_x, 72), "최종 정산",
         font=BODY_FONT, fill="#ffe5be", anchor="mm",
     )
     draw.text(
-        (center_x, 101), f"{game.sales:,}원",
-        font=INGREDIENT_FONT, fill="white", anchor="mm",
+        (center_x, 97), f"{game.sales:,}원",
+        font=score_font, fill="white", anchor="mm",
     )
+
+    if is_new_record:
+        draw.text(
+            (center_x, 122), "신기록 달성!",
+            font=BODY_FONT, fill=gold, anchor="mm",
+        )
+    elif best_score is not None:
+        draw.text(
+            (center_x, 122), f"최고 기록 {best_score:,}원",
+            font=small_font, fill="#E9D8CF", anchor="mm",
+        )
 
     # 기록 표시
     stats = (

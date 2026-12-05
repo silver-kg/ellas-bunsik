@@ -2,15 +2,18 @@ import time
 
 from PIL import ImageDraw
 
-from game.session import GameSession
+from game.session import GameSession, DIFFICULTY_SETTINGS
+from game.records import update_record
+
 from hardware.controls import Controls
 from hardware.display import LcdDisplay
 
 from ui.fonts import draw_text
-from ui.renderer import draw_cooking_controls, draw_footer_message, render_game, render_start, render_result
+from ui.renderer import draw_cooking_controls, draw_footer_message, render_game, render_start, render_instructions,render_result
 
 
 INGREDIENTS = ("물", "면", "스프", "계란", "치즈")
+DIFFICULTIES = tuple(DIFFICULTY_SETTINGS)
 
 
 def main():
@@ -33,7 +36,9 @@ def main():
         try:
             game = None
             showing_result = False
-            lcd.show(render_start())
+            showing_instructions = False
+            difficulty_index = DIFFICULTIES.index("보통")
+            lcd.show(render_start(DIFFICULTIES[difficulty_index]))
 
             while True:
                 now = time.monotonic()
@@ -42,7 +47,22 @@ def main():
                 # 'a' 누르면 시작!
                 if game is None:
                     if "a" in pressed:
-                        game = GameSession(now)
+                        game = GameSession(now, DIFFICULTIES[difficulty_index])
+                        showing_instructions = False
+
+                    elif showing_instructions:
+                        if "center" in pressed:
+                            showing_instructions = False
+                            lcd.show(render_start(DIFFICULTIES[difficulty_index]))
+
+                    elif "b" in pressed:
+                        showing_instructions = True
+                        lcd.show(render_instructions())
+
+                    elif "up" in pressed or "down" in pressed:
+                        step = -1 if "up" in pressed else 1
+                        difficulty_index = (difficulty_index + step) % len(DIFFICULTIES)
+                        lcd.show(render_start(DIFFICULTIES[difficulty_index]))
 
                     time.sleep(0.05)
                     continue
@@ -50,10 +70,12 @@ def main():
                 # is_finished일 경우 -> result 화면 출력
                 if game.is_finished(now):
                     if not showing_result:
-                        lcd.show(render_result(game))
+                        best_score, is_new_record = update_record(game.difficulty, game.sales)
+                        lcd.show(render_result(game, best_score, is_new_record))
                         showing_result = True
+                        
                     elif "a" in pressed:
-                        game = GameSession(now)
+                        game = GameSession(now, DIFFICULTIES[difficulty_index])
 
                         selected = 0
                         selected_pot = 0
