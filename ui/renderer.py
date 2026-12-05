@@ -1,9 +1,31 @@
 from PIL import Image, ImageDraw
 
 from math import ceil
+from pathlib import Path
 
 from .fonts import draw_text, BODY_FONT
 
+SPRITE_DIR = Path(__file__).resolve().parent.parent / "assets" / "sprites"
+
+POT_SPRITE_NAMES = {
+    "empty": "pot_empty",
+    "water_only": "pot_water",
+    "needs_soup": "pot_noodles",
+    "incomplete": "pot_noodles",
+    "cooking": "pot_ramen",
+    "ready": "pot_ramen",
+    "burnt": "pot_burnt",
+}
+
+TOPPING_SPRITE_NAMES = {
+    "계란": "topping_egg",
+    "치즈": "topping_cheese",
+}
+
+SPRITES = {}
+for name in set(POT_SPRITE_NAMES.values()) | set(TOPPING_SPRITE_NAMES.values()):
+    with Image.open(SPRITE_DIR / f"{name}.png") as source:
+        SPRITES[name] = source.convert("RGBA")
 
 POT_STATE_LABELS = {
     "empty": "물을 넣으세요",
@@ -58,26 +80,41 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
             draw_text(draw, (x + 7, 48), f"{seconds}초")
 
     for index, pot in enumerate(game.pots):
-        x=6+index*78
+        x = 6 + index * 78
+        center_x = x + 35
         selected = index == selected_pot
+        state = pot.state(now)
 
         draw.rounded_rectangle(
-            (x, 75, x+71, 160),
+            (x, 75, x + 71, 160),
+            radius=7,
             fill="#3d3029",
             outline="#ffb54a" if selected else "#3d3029",
-            width=3 if selected else 1,
+            width=2 if selected else 1,
         )
 
-        draw_text(draw, (x+7, 91), f"냄비 {index+1}", fill="white")
-        pot_label = POT_CARD_LABELS[pot.state(now)]
-        draw_text(draw, (x+7, 121), pot_label, fill="white")
+        draw.text(
+            (center_x, 85), f"냄비 {index + 1}",
+            font=KEY_FONT, fill="#fff1dc", anchor="mm",
+        )
 
-        if pot.toppings:
-            topping_label = "+".join(
-                topping for topping in ("계란", "치즈")
-                if topping in pot.toppings
-            )
-            draw_text(draw, (x+7, 140), topping_label, fill="white")
+        sprite = SPRITES[POT_SPRITE_NAMES[state]]
+        image.paste(sprite, (x + 6, 93), sprite)
+
+        if state in ("cooking", "ready"):
+            if "계란" in pot.toppings:
+                egg = SPRITES[TOPPING_SPRITE_NAMES["계란"]]
+                image.paste(egg, (x + 20, 103), egg)
+
+            if "치즈" in pot.toppings:
+                cheese = SPRITES[TOPPING_SPRITE_NAMES["치즈"]]
+                image.paste(cheese, (x + 36, 103), cheese)
+
+        color = {"ready": "#c4e5a0", "burnt": "#ffb4a2"}.get(state, "#fff1dc")
+        draw.text(
+            (center_x, 150), POT_CARD_LABELS[state],
+            font=KEY_FONT, fill=color, anchor="mm",
+        )
 
     return image
 
