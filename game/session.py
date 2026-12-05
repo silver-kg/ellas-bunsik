@@ -46,11 +46,13 @@ class GameSession:
         # 대기 주문 X
         if customer is None or self.customers[customer_index] is not customer:
             return False
-        
-        # 대기 주문 O, 상태가 "ready"가 아닐 경우
-        if self.pots[pot_index].state(now) != "ready":
-            return False
 
+        pot = self.pots[pot_index]
+        # 대기 주문 O, 상태가 "ready"가 아닐 경우
+        if pot.state(now) != "ready":
+            return False
+        if pot.toppings != customer.order_toppings:
+            return False
         # 대기 주문 O, 상태 "ready"인 경우
         customer.status = "served"
         # 서빙 완료 -> 자리 비우기, 6초 후 new 손님

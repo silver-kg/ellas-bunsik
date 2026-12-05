@@ -51,7 +51,7 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
             draw_text(draw, (x + 7, 39), "빈자리")
         else:
             seconds = ceil(customer.remaining_time(now))
-            draw_text(draw, (x + 7, 30), "기본 라면")
+            draw_text(draw, (x + 7, 30), customer.order_name)
             draw_text(draw, (x + 7, 48), f"{seconds}초")
 
     for index, pot in enumerate(game.pots):
@@ -69,6 +69,13 @@ def render_game(game, now, selected_pot = 0, selected_customer = None):
         pot_label = POT_CARD_LABELS[pot.state(now)]
         draw_text(draw, (x+7, 121), pot_label, fill="white")
 
+        if pot.toppings:
+            topping_label = "+".join(
+                topping for topping in ("계란", "치즈")
+                if topping in pot.toppings
+            )
+            draw_text(draw, (x+7, 140), topping_label, fill="white")
+
     return image
 
 # 하단 조작법 표기
@@ -82,7 +89,7 @@ def draw_cooking_controls(image, ingredient):
     # 폭 -> 가장 긴 재료 기준
     ingredient_width = max(
         draw.textlength(f"재료: {name}", font=INGREDIENT_FONT)
-        for name in ("물", "면", "스프")
+        for name in ("물", "면", "스프", "계란", "치즈")
     )
 
     controls = (("A:", "넣기"), ("B:", "서빙"), ("center:", "비우기"))
@@ -90,7 +97,7 @@ def draw_cooking_controls(image, ingredient):
 
     for key, action in controls:
         key_width = draw.textlength(key, font=KEY_FONT)
-        action_width = draw.textlength(action, font=KEY_FONT)
+        action_width = draw.textlength(action, font=BODY_FONT)
         control_sizes.append((key_width, key_width + key_gap + action_width))
 
     # (전체 가능 - 재료 폭) / 제어 개수 = 제어 당 폭
