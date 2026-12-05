@@ -259,19 +259,66 @@ def draw_footer_message(image, message, detail=None):
 
 # 시작 화면
 def render_start():
-    image = Image.new("RGB", (240, 240), "#fff1dc")
+    image = Image.new("RGB", (240, 240), "#352530")
     draw = ImageDraw.Draw(image)
+    center_x = image.width // 2
+    title_font = BODY_FONT.font_variant(size=26)
 
-    draw.rounded_rectangle((24, 42, 215, 117), radius=12, fill="#3d3029")
     draw.text(
-        (120, 80), "엘라 분식",
-        font=INGREDIENT_FONT, fill="#fff1dc", anchor="mm",
+        (center_x, 45), "엘라 분식",
+        font=title_font, fill="#FFF0D9", anchor="mm",
     )
 
-    draw.rounded_rectangle((56, 153, 183, 190), radius=8, fill="#FFD89A")
+    pot = SPRITES["pot_ramen"]
+    draw_y = 76
+    image.paste(pot, (center_x - pot.width // 2, draw_y), pot)
+
+    draw.line((30, 150, 210, 150), fill="#79545F")
     draw.text(
-        (120, 172), "A  게임 시작",
-        font=BODY_FONT, fill="#30251f", anchor="mm",
+        (center_x, 172), "A  게임 시작",
+        font=BODY_FONT, fill="#FFD36E", anchor="mm",
+    )
+    draw.text(
+        (center_x, 201), "B  게임 방법",
+        font=BODY_FONT, fill="#FFF0D9", anchor="mm",
+    )
+
+    return image
+
+# 방법 화면
+def render_instructions():
+    image = Image.new("RGB", (240, 240), "#352530")
+    draw = ImageDraw.Draw(image)
+
+    draw.text(
+        (120, 26), "게임 방법",
+        font=INGREDIENT_FONT, fill="#FFD36E", anchor="mm",
+    )
+    draw.line((12, 43, 227, 43), fill="#79545F")
+
+    instructions = (
+        ("좌/우", "냄비 선택"),
+        ("상/하", "재료 선택"),
+        ("A", "선택한 재료 넣기"),
+        ("B → A", "손님을 골라 서빙"),
+        ("center → A", "선택한 냄비 비우기"),
+    )
+
+    for index, (key, action) in enumerate(instructions):
+        y = 61 + index * 24
+        draw.text(
+            (14, y), key,
+            font=BODY_FONT, fill="#FFD36E", anchor="lm",
+        )
+        draw.text(
+            (88, y), action,
+            font=BODY_FONT, fill="#FFF0D9", anchor="lm",
+        )
+
+    draw.line((12, 196, 227, 196), fill="#79545F")
+    draw.text(
+        (120, 216), "A: 시작 · center: 뒤로",
+        font=BODY_FONT, fill="#FFF0D9", anchor="mm",
     )
 
     return image
