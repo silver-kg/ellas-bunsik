@@ -258,28 +258,32 @@ def draw_footer_message(image, message, detail=None):
 
 
 # 시작 화면
-def render_start():
+def render_start(difficulty="보통"):
     image = Image.new("RGB", (240, 240), "#352530")
     draw = ImageDraw.Draw(image)
     center_x = image.width // 2
     title_font = BODY_FONT.font_variant(size=26)
+    difficulty_font = BODY_FONT.font_variant(size=18)
 
     draw.text(
-        (center_x, 45), "엘라 분식",
+        (center_x, 35), "엘라 분식",
         font=title_font, fill="#FFF0D9", anchor="mm",
     )
 
     pot = SPRITES["pot_ramen"]
-    draw_y = 76
-    image.paste(pot, (center_x - pot.width // 2, draw_y), pot)
+    image.paste(pot, (center_x - pot.width // 2, 58), pot)
 
-    draw.line((30, 150, 210, 150), fill="#79545F")
+    draw.line((30, 123, 210, 123), fill="#79545F")
     draw.text(
-        (center_x, 172), "A  게임 시작",
-        font=BODY_FONT, fill="#FFD36E", anchor="mm",
+        (center_x, 145), f"난이도  {difficulty}",
+        font=difficulty_font, fill="#FFD36E", anchor="mm",
     )
     draw.text(
-        (center_x, 201), "B  게임 방법",
+        (center_x, 171), "위/아래: 난이도 선택",
+        font=BODY_FONT, fill="#E9CAD0", anchor="mm",
+    )
+    draw.text(
+        (center_x, 205), "A 시작 · B 게임 방법",
         font=BODY_FONT, fill="#FFF0D9", anchor="mm",
     )
 

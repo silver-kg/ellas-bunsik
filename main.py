@@ -2,7 +2,7 @@ import time
 
 from PIL import ImageDraw
 
-from game.session import GameSession
+from game.session import GameSession, DIFFICULTY_SETTINGS
 from hardware.controls import Controls
 from hardware.display import LcdDisplay
 
@@ -11,6 +11,7 @@ from ui.renderer import draw_cooking_controls, draw_footer_message, render_game,
 
 
 INGREDIENTS = ("물", "면", "스프", "계란", "치즈")
+DIFFICULTIES = tuple(DIFFICULTY_SETTINGS)
 
 
 def main():
@@ -34,7 +35,8 @@ def main():
             game = None
             showing_result = False
             showing_instructions = False
-            lcd.show(render_start())
+            difficulty_index = DIFFICULTIES.index("보통")
+            lcd.show(render_start(DIFFICULTIES[difficulty_index]))
 
             while True:
                 now = time.monotonic()
@@ -43,16 +45,22 @@ def main():
                 # 'a' 누르면 시작!
                 if game is None:
                     if "a" in pressed:
-                        game = GameSession(now)
+                        game = GameSession(now, DIFFICULTIES[difficulty_index])
+                        showing_instructions = False
 
                     elif showing_instructions:
                         if "center" in pressed:
                             showing_instructions = False
-                            lcd.show(render_start())
+                            lcd.show(render_start(DIFFICULTIES[difficulty_index]))
 
                     elif "b" in pressed:
                         showing_instructions = True
                         lcd.show(render_instructions())
+
+                    elif "up" in pressed or "down" in pressed:
+                        step = -1 if "up" in pressed else 1
+                        difficulty_index = (difficulty_index + step) % len(DIFFICULTIES)
+                        lcd.show(render_start(DIFFICULTIES[difficulty_index]))
 
                     time.sleep(0.05)
                     continue
@@ -63,7 +71,7 @@ def main():
                         lcd.show(render_result(game))
                         showing_result = True
                     elif "a" in pressed:
-                        game = GameSession(now)
+                        game = GameSession(now, DIFFICULTIES[difficulty_index])
 
                         selected = 0
                         selected_pot = 0

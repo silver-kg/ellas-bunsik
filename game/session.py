@@ -1,18 +1,27 @@
 from .pot import Pot
-from .customer import Customer
+from random import choices
+from .customer import Customer, RAMEN_ORDERS
 
 BASIC_RAMEN_PRICE = 3000
 DISCARD_COST = 500
 CUSTOMER_ARRIVAL_INTERVAL = 6.0     # 손님 등장 간격
 SHOP_DURATION = 40.0
 
+# 난이도
+DIFFICULTY_SETTINGS = {
+    "쉬움": (40, (80, 15, 5, 0)),
+    "보통": (30, (25, 25, 25, 25)),
+    "어려움": (24, (10, 20, 20, 50)),
+}
+
 class GameSession:
     # 초기화
-    def __init__(self, now):
+    def __init__(self, now, difficulty = "보통"):
+        self.difficulty = difficulty
         self.started_at = now
         self.pots = [Pot() for _ in range(3)]
         # 처음 상태 - [첫 손님, 빈 자리, 빈 자리]
-        self.customers = [Customer(now), None, None]
+        self.customers = [self.create_customer(now), None, None]
         
         # 손님 처음 도착 시각
         self.next_arrival_at = [
@@ -25,6 +34,11 @@ class GameSession:
         self.left_count = 0
         self.discarded_count = 0
 
+    def create_customer(self, now):
+        patience, order_weights = DIFFICULTY_SETTINGS[self.difficulty]
+        order = choices(RAMEN_ORDERS, weights=order_weights, k=1)[0]
+        return Customer(now, patience_seconds=patience, order=order)
+    
     # 남은 손님 유무
     @property
     def order_pending(self):
@@ -55,7 +69,7 @@ class GameSession:
                 customer.status = "left"
                 self.left_count += 1
                 
-                self.customers[index] = None
+                self.customers[index] = self.create_customer(now)
                 self.next_arrival_at[index] = now + CUSTOMER_ARRIVAL_INTERVAL
 
     # 주문 확인
