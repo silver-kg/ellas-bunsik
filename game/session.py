@@ -3,12 +3,17 @@ from .customer import Customer
 
 BASIC_RAMEN_PRICE = 3000
 DISCARD_COST = 500
+# 손님 등장 간격
+CUSTOMER_ARRIVAL_INTERVAL = 6.0
 
 class GameSession:
     # 초기화
     def __init__(self, now):
         self.pots = [Pot() for _ in range(3)]
         self.customer = Customer(now)
+        # 처음 상태 - [첫 손님, 빈 자리, 빈 자리]
+        self.customers = [self.customer, None, None]
+        self.next_customer_at = now + CUSTOMER_ARRIVAL_INTERVAL
         self.sales = 0
 
     # 손님 상태
@@ -37,6 +42,25 @@ class GameSession:
         self.sales += BASIC_RAMEN_PRICE
         self.pots[pot_index] = Pot()    # 냄비 초기화
         return True
+
+    # 손님 자리 갱신
+    def update_customers(self, now):
+        for index, customer in enumerate(self.customers):
+            # 손님 있음 && 손님 대기 시간 끝 => 자리 떠남
+            if customer is not None and customer.remaining_time(now) == 0:
+                customer.status = "left"
+                self.customer[index] = None
+
+            # 다음 손님 - 저장된 next_customer_at 의 값을 읽고 처리
+            if now < self.next_customer_at:
+                return
+
+            # 빈자리 채우기
+            for index, customer in enumerate(self.customer):
+                if customer is None:
+                    self.customer[index] = Customer(now)
+                    self.next_customer_at = now + CUSTOMER_ARRIVAL_INTERVAL
+                    return
 
     # 냄비 비우기
     def discard_pot(self, now, pot_index):
